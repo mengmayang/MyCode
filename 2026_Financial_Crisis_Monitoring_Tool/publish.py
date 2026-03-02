@@ -225,6 +225,221 @@ class Publisher:
         </html>
         """
         return html
+    
+    def generate_html_content_new(self, data):
+        """根据微信公众号模板生成HTML内容（纯内联样式，可直接粘贴）"""
+        generate_time = data["生成时间"]
+        a_share = data["A股市场"]
+        us_market = data["美股与国债"]
+        metals = data["贵金属"]
+        pmi = data["PMI风险评估"]
+        oil = data["石油"]
+        # 格式化数字（保留2位小数）
+        def fmt_num(n):
+            try:
+                return f"{float(n):,.2f}"
+            except:
+                return str(n)
+
+        # 格式化涨跌幅 + 上色（红跌绿涨）
+        def fmt_change(val):
+            val = str(val).replace("%", "").strip()
+            try:
+                fval = float(val)
+                if fval < 0:
+                    return f'<span style="color:#E53E3E;">{fval:.2f}%</span>'
+                elif fval > 0:
+                    return f'<span style="color:#38A169;">+{fval:.2f}%</span>'
+                else:
+                    return "0.00%"
+            except:
+                return str(val)
+
+        # ===================== 公众号纯内联样式HTML =====================
+        html = f'''
+    <div style="font-size:14px; color:#888888; margin:0 0 14px 0;">📅 报告生成时间：{generate_time}</div>
+
+    <div style="font-size:16px; font-weight:bold; color:#1377EB; margin:22px 0 10px 0; text-align:center;">一、A股市场核心指数</div>
+    <table style="width:100%; border-collapse:collapse; background:#F8F9FA; margin:0 0 12px 0;">
+    <tr>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">指数名称</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">最新价</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">涨跌幅</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">昨日收盘</th>
+    </tr>
+    <tr>
+    <td style="padding:10px; text-align:center; font-size:14px;">沪深300指数</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_num(a_share['沪深300指数'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_change(a_share['沪深300涨跌幅(%)'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">—</td>
+    </tr>
+    <tr>
+    <td style="padding:10px; text-align:center; font-size:14px;">创业板指</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_num(a_share['创业板指最新价'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_change(a_share['创业板指涨跌幅(%)'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_num(a_share['创业板指昨日收盘价'])}</td>
+    </tr>
+    <tr>
+    <td style="padding:10px; text-align:center; font-size:14px;">中证银行</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_num(a_share['中证银行最新价'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_change(a_share['中证银行涨跌幅(%)'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_num(a_share['中证银行昨日收盘价'])}</td>
+    </tr>
+    </table>
+    <div style="font-size:13px; color:#666666; margin:0 0 20px 0;">注：沪深300 2022年低点为 {fmt_num(a_share['沪深3002022低点'])}。</div>
+
+    <div style="font-size:16px; font-weight:bold; color:#1377EB; margin:22px 0 10px 0; text-align:center;">二、美股与国债市场</div>
+    <table style="width:100%; border-collapse:collapse; background:#F8F9FA; margin:0 0 12px 0;">
+    <tr>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">指标</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">最新值</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">涨跌幅</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">昨日值</th>
+    </tr>
+    <tr>
+    <td style="padding:10px; text-align:center; font-size:14px;">标普500指数</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_num(us_market['标普500最新价'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_change(us_market['标普500涨跌幅(%)'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_num(us_market['标普500昨日收盘价'])}</td>
+    </tr>
+    <tr>
+    <td style="padding:10px; text-align:center; font-size:14px;">美国10年期国债收益率</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{us_market['美国10年期国债收益率']}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_change(us_market['国债收益率涨跌幅(%)'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{us_market['国债收益率昨日值']}</td>
+    </tr>
+    </table>
+
+    <div style="margin:12px 0; font-size:15px;">
+    <span style="background:#38A169; color:#fff; padding:2px 8px; border-radius:10px; font-size:12px; margin-right:6px;">{us_market['风险等级']}</span>
+    <strong>市场状态：</strong>{us_market['收益率状态']}
+    </div>
+    <div style="margin:0 0 20px 0; font-size:15px;"><strong>投资建议：</strong>{us_market['投资建议']}</div>
+
+    <div style="font-size:16px; font-weight:bold; color:#1377EB; margin:22px 0 10px 0; text-align:center;">三、贵金属市场分析</div>
+    <div style="font-size:15px; font-weight:bold; color:#333333; margin:14px 0 8px 0;">3.1 价格行情</div>
+    <table style="width:100%; border-collapse:collapse; background:#F8F9FA; margin:0 0 12px 0;">
+    <tr>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">品种</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">最新价(美元/盎司)</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">涨跌幅</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">昨日收盘</th>
+    </tr>
+    <tr>
+    <td style="padding:10px; text-align:center; font-size:14px;">黄金</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_num(metals['黄金最新价(美元/盎司)'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_change(metals['黄金涨跌幅(%)'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_num(metals['黄金昨日收盘价(美元/盎司)'])}</td>
+    </tr>
+    <tr>
+    <td style="padding:10px; text-align:center; font-size:14px;">白银</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_num(metals['白银最新价(美元/盎司)'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_change(metals['白银涨跌幅(%)'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_num(metals['白银昨日收盘价(美元/盎司)'])}</td>
+    </tr>
+    </table>
+
+    <div style="font-size:15px; font-weight:bold; color:#333333; margin:14px 0 8px 0;">3.2 风险评估与配置</div>
+    <div style="font-size:15px; margin:6px 0;">黄金：{metals['黄金风险评估']['风险等级']} | {metals['黄金风险评估']['投资建议']}</div>
+    <div style="font-size:15px; margin:6px 0 20px 0;">白银：{metals['白银风险评估']['风险等级']} | {metals['白银风险评估']['价格状态']} | {metals['白银风险评估']['投资建议']}</div>
+
+    <div style="background:#F0F7FF; padding:12px 14px; border-left:4px solid #1377EB; margin:0 0 22px 0; font-size:15px;">
+    <strong>综合评估：</strong>{metals['贵金属综合评估']['综合风险等级']}<br>
+    <strong>核心逻辑：</strong>{metals['贵金属综合评估']['核心逻辑']}<br>
+    <strong>配置建议：</strong>{metals['贵金属综合评估']['配置建议']}
+    </div>
+
+    <!-- ===================== 【新增：石油板块】 ===================== -->
+    <div style="font-size:16px; font-weight:bold; color:#1377EB; margin:22px 0 10px 0; text-align:center;">四、国际原油 & 石油危机监控</div>
+    <div style="font-size:15px; font-weight:bold; color:#333333; margin:14px 0 8px 0;">4.1 布伦特原油行情</div>
+    <table style="width:100%; border-collapse:collapse; background:#F8F9FA; margin:0 0 12px 0;">
+    <tr>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">品种</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">最新价(美元/桶)</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">涨跌幅</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">昨日收盘</th>
+    </tr>
+    <tr>
+    <td style="padding:10px; text-align:center; font-size:14px;">布伦特原油</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_num(oil['布伦特原油最新价(美元/桶)'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_change(oil['布伦特原油涨跌幅(%)'])}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{fmt_num(oil['布伦特原油昨日收盘价'])}</td>
+    </tr>
+    </table>
+
+    <div style="font-size:15px; font-weight:bold; color:#333333; margin:14px 0 8px 0;">4.2 风险评估（含金油比）</div>
+    <div style="margin:12px 0; font-size:15px;">
+    <span style="background:#38A169; color:#fff; padding:2px 8px; border-radius:10px; font-size:12px; margin-right:6px;">{oil['石油风险评估']['风险等级']}</span>
+    <strong>风险状态：</strong>{oil['石油风险评估']['价格状态']}
+    </div>
+    <div style="font-size:15px; margin:6px 0;">
+    <strong>危机等级：</strong>{oil['石油风险评估']['危机等级']}
+    </div>
+    <div style="font-size:15px; margin:6px 0;">
+    <strong>金油比：</strong>{oil['石油风险评估']['金油比']} | {oil['石油风险评估']['金油比状态']}
+    </div>
+    <div style="margin:0 0 20px 0; font-size:15px;"><strong>投资建议：</strong>{oil['石油风险评估']['投资建议']}</div>
+    <!-- ===================== 【石油板块结束】 ===================== -->
+
+    <div style="font-size:16px; font-weight:bold; color:#1377EB; margin:22px 0 10px 0; text-align:center;">五、PMI风险评估</div>
+    <div style="font-size:15px; font-weight:bold; color:#333333; margin:14px 0 8px 0;">4.1 近三月月度详情</div>
+    <table style="width:100%; border-collapse:collapse; background:#F8F9FA; margin:0 0 12px 0;">
+    <tr>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">月份</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">制造业PMI</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">制造业状态</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">非制造业PMI</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">非制造业状态</th>
+    <th style="padding:10px; text-align:center; font-size:14px; font-weight:bold; background:#E9ECEF;">风险提示</th>
+    </tr>
+    '''
+
+        # 动态生成PMI表格
+        for month in pmi["月度详情"]:
+            html += f'''
+    <tr>
+    <td style="padding:10px; text-align:center; font-size:14px;">{month['月份']}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{month['制造业PMI']}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{month['制造业状态']}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{month['非制造业PMI']}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{month['非制造业状态']}</td>
+    <td style="padding:10px; text-align:center; font-size:14px;">{month['风险提示']}</td>
+    </tr>
+    '''
+
+        html += f'''
+    </table>
+
+    <div style="font-size:15px; font-weight:bold; color:#333333; margin:14px 0 8px 0;">4.2 风险趋势与结论</div>
+    <div style="font-size:15px; margin:6px 0;">
+    制造业风险：{pmi['制造业风险']['趋势']} | 等级：<span style="background:#FF9800; color:#fff; padding:2px 8px; border-radius:10px; font-size:12px;">{pmi['制造业风险']['等级']}</span>
+    </div>
+    <div style="font-size:15px; margin:6px 0;">
+    非制造业风险：{pmi['非制造业风险']['趋势']} | 等级：<span style="background:#FF9800; color:#fff; padding:2px 8px; border-radius:10px; font-size:12px;">{pmi['非制造业风险']['等级']}</span>
+    </div>
+    <div style="font-size:15px; margin:6px 0 20px 0;">
+    整体风险等级：<span style="background:#FF9800; color:#fff; padding:2px 8px; border-radius:10px; font-size:12px;">{pmi['整体风险等级']}</span>
+    </div>
+
+    <div style="background:#F0F7FF; padding:12px 14px; border-left:4px solid #1377EB; margin:0 0 22px 0; font-size:15px;">
+    <strong>关键结论：</strong>
+    <ul style="padding-left:20px; margin:8px 0 0 0;">
+    '''
+        # 动态生成结论
+        for conclusion in pmi["关键结论"]:
+            html += f"<li style='margin:4px 0; font-size:15px;'>{conclusion}</li>"
+
+        # 免责声明（和你公众号完全一致）
+        html += '''
+    </ul>
+    </div>
+
+    <div style="margin-top:30px; padding-top:15px; border-top:1px solid #EEEEEE; color:#888888; font-size:14px;">
+    <span style="color:#E53E3E; font-weight:bold;">📌免责声明：</span>以上信息仅供参考，不构成投资建议。市场有风险，投资需谨慎。
+    </div>
+    '''
+        return html
+
     def get_access_token(self):
         """获取微信接口Token"""
         url = f"https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential&appid={APP_ID}&secret={APP_SECRET}"
@@ -276,7 +491,7 @@ class Publisher:
         
         # 2. 生成HTML
         print("✍️ 正在生成文章内容...")
-        html_content = self.generate_html_content(data)
+        html_content = self.generate_html_content_new(data)
         
         # 3. 生成标题
         today = datetime.date.today()

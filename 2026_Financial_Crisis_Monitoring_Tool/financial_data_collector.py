@@ -791,6 +791,141 @@ class FinancialDataCollector:
         }
 
         return gold_risk, silver_risk, comprehensive
+    
+    def get_brent_crude_oil(self):
+        """获取布伦特原油（使用你提供的官方接口：secid=112.B00Y）"""
+        cached = self._get_cached_data("brent_oil")
+        if cached:
+            return cached
+
+        try:
+            time.sleep(1)
+            url = "https://push2.eastmoney.com/api/qt/stock/get"
+            
+            # 完全按照你给的参数写，一字不差
+            params = {
+                "cb": "jQuery35109087443218470418_1772352363496",
+                "ut": "6d2ffaa6a585d612eda28417681d58fb",
+                "fields": "f57,f58,f59,f152,f43,f169,f170,f60,f44,f45,f168,f50,f47,f48,f49,f46,f78,f85,f86,f169,f117,f107,f111,f116,f117,f118,f163,f171,f113,f114,f115,f161,f162,f164,f168,f172,f177,f180,f181,f292,f751,f752",
+                "secid": "112.B00Y",  # 你给的真实secid ✅
+                "invt": 2,
+                "_": "1772352363499"
+            }
+
+            response = self.session.get(
+                url, 
+                params=params, 
+                timeout=15, 
+                verify=False
+            )
+            response.encoding = 'utf-8'
+            raw = response.text.strip()
+
+            # 提取 jQuery 包裹里的 JSON
+            left = raw.find('({')
+            right = raw.rfind('})')
+            json_str = raw[left+1 : right+1]
+            data = json.loads(json_str)
+
+            if data.get("rc") != 0 or not data.get("data"):
+                raise Exception("接口返回异常")
+
+            d = data["data"]
+            decimal = 10 ** int(d.get("f59", 2))  # 小数位 f59=2 → 除以100
+
+            latest = round(d["f43"] / decimal, 2)       # 最新价
+            prev_close = round(d["f60"] / decimal, 2)  # 昨收
+            change_pct = round(d["f170"] / 100, 2)      # 涨跌幅%
+
+            oil_data = {
+                "布伦特原油最新价(美元/桶)": latest,
+                "布伦特原油涨跌幅(%)": change_pct,
+                "布伦特原油昨日收盘价": prev_close
+            }
+
+            self._save_cached_data("brent_oil", oil_data)
+            return oil_data
+
+        except Exception as e:
+            print(f"❌ 获取布伦特原油失败: {e}")
+
+        # 兜底
+        return {
+            "布伦特原油最新价(美元/桶)": 0.00,
+            "布伦特原油涨跌幅(%)": 0.00,
+            "布伦特原油昨日收盘价": 0.00
+        }
+    
+    def _assess_oil_crisis_risk(self, oil_price, oil_change, gold_price):
+        """
+        【新增】石油危机风险评估（含金油比）
+        标准：布伦特原油 + 波动率 + 金油比危机等级
+        """
+        try:
+            price = float(oil_price)
+            change = float(oil_change)
+            gold = float(gold_price)
+        except:
+            return {
+                "风险等级": "❓ 无法评估",
+                "价格状态": "数据异常",
+                "危机等级": "无法判断",
+                "金油比": None,
+                "金油比状态": "数据异常",
+                "投资建议": "等待数据正常"
+            }
+
+        # ===================== 金油比计算 =====================
+        gold_oil_ratio = gold / price if price > 0 else 0
+        # ===================== 石油危机阈值 =====================
+        if price >= 150:
+            risk_level = "🟪 极端危机"
+            status = f"油价{price:.0f}美元/桶 | 全球经济衰退风险"
+            crisis_level = "🔴 极端石油危机"
+            suggestion = "清仓高风险资产，持有现金+黄金"
+        elif price >= 120:
+            risk_level = "🔴 危险"
+            status = f"油价{price:.0f}美元/桶 | 滞胀风险飙升"
+            crisis_level = "⚠️ 石油危机确认"
+            suggestion = "降低股票/基金仓位，回避能源依赖型行业"
+        elif price >= 100:
+            risk_level = "⚠️ 预警"
+            status = f"油价{price:.0f}美元/桶 | 通胀压力上升"
+            crisis_level = "⚠️ 危机预警"
+            suggestion = "谨慎加仓，关注能源、黄金板块"
+        else:
+            risk_level = "✅ 正常"
+            status = f"油价{price:.0f}美元/桶 | 能源市场稳定"
+            crisis_level = "✅ 无石油危机"
+            suggestion = "正常配置，无需避险"
+
+        # 波动率叠加
+        if abs(change) > 5:
+            risk_level = "⚠️ 波动过热"
+            status += f" | 单日暴涨暴跌{change:.1f}%"
+
+        # ===================== 金油比危机等级 =====================
+        if gold_oil_ratio > 50:
+            go_status = "🟪 极端危机（金融危机）"
+            go_suggestion = "金油比>50，极度恐慌，增持黄金避险"
+        elif gold_oil_ratio > 30:
+            go_status = "🟥 危险区间（危机信号）"
+            go_suggestion = "金油比>30，历史危机预警区间，警惕油价补涨"
+        elif gold_oil_ratio > 25:
+            go_status = "⚠️ 预警区间（避险升温）"
+            go_suggestion = "金油比>25，经济衰退预期增强"
+        else:
+            go_status = "✅ 正常区间"
+            go_suggestion = "金油比正常，经济稳定"
+
+        return {
+            "风险等级": risk_level,
+            "价格状态": status,
+            "危机等级": crisis_level,
+            "金油比": round(gold_oil_ratio, 1),
+            "金油比状态": go_status,
+            "投资建议": "单从油价看：" + suggestion + " | 从金油比看：" + go_suggestion
+        }
     # ===================== 综合报告 =====================
     def generate_comprehensive_report(self):
         """生成包含所有数据的统一综合报告"""
@@ -808,8 +943,14 @@ class FinancialDataCollector:
         gold_data = self.get_gold()
         silver_data = self.get_silver()
         bank_index_data = self.get_bank_index()
+        oil_data = self.get_brent_crude_oil()
         pmi_data = self.get_pmi_risk_report()
         us_stock_vol_data = self.get_us_stock_weekly_monthly_data()  # 新增：美股波动数据
+        oil_risk = self._assess_oil_crisis_risk(
+            oil_data.get("布伦特原油最新价(美元/桶)", 0),
+            oil_data.get("布伦特原油涨跌幅(%)", 0),
+            gold_data.get("黄金最新价(美元/盎司)", 0)  # 新增参数
+        )
         
         # 2. 打印结构化报告
         # 2.1 A股市场
@@ -887,9 +1028,23 @@ class FinancialDataCollector:
         print(f"   危机等级：{metal_comprehensive['危机等级']}")
         print(f"   配置建议：{metal_comprehensive['配置建议']}")
 
+        # 2.4 石油
+        print("\n" + "-"*80)
+        print("4️⃣ 国际原油 & 石油危机监控（含金油比）")
+        print("-"*80)
+        oil_price = oil_data.get("布伦特原油最新价(美元/桶)", 0)
+        oil_change = oil_data.get("布伦特原油涨跌幅(%)", 0)
+        print(f"🛢️ 布伦特原油：{oil_price} 美元/桶 | 涨跌幅：{oil_change}%")
+        print(f"   风险等级：{oil_risk['风险等级']}")
+        print(f"   价格状态：{oil_risk['价格状态']}")
+        print(f"   危机等级：{oil_risk['危机等级']}")
+        print(f"   金油比：{oil_risk['金油比']} | {oil_risk['金油比状态']}")
+        print(f"   投资建议：{oil_risk['投资建议']}")
+
+
         # 2.4 PMI风险报告
         print("\n" + "-"*80)
-        print("4️⃣ PMI指数风险评估")
+        print("5️⃣ PMI指数风险评估")
         print("-"*80)
         if pmi_data.get("状态") == "成功":
             # 打印月度详情
@@ -923,6 +1078,10 @@ class FinancialDataCollector:
                 "黄金风险评估": gold_risk,
                 "白银风险评估": silver_risk,
                 "贵金属综合评估": metal_comprehensive
+            },
+            "石油": {
+                **oil_data,
+                "石油风险评估": oil_risk
             },
             "PMI风险评估": pmi_data
         }
